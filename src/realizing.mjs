@@ -8,6 +8,10 @@ import { rawBundle } from "./bundle.mjs";
 
 const bundle = load(rawBundle);
 
+// Explicit cases where the participle is identical to the simple past. Keep
+// grade out of the irregular stem table so the noun retains its bare reading.
+const perfectSyncretism = new Map([["build", "built"], ["grade", "graded"], ["read", "read"]]);
+
 function plural(subject) {
   const features = bundle.pronounFeatures(subject.toLowerCase());
   if (features?.number === "pl" || features?.number === "both") return true;
@@ -27,13 +31,16 @@ function nounPhrase(noun) {
 /**
  * Realizes one typed English clause.  It is pure: a caller owns selection of
  * the semantic role frame and any publication/effect using the resulting text.
- * @param {{subject: string, verb: string, object?: string, negated?: boolean, tense?: "past"|"present"|"future", obliques?: readonly {prep: string, object: string}[]}} spec
+ * @param {{subject: string, verb: string, object?: string, negated?: boolean, tense?: "past"|"present"|"future", aspect?: "perfect", obliques?: readonly {prep: string, object: string}[]}} spec
  */
 export function realizeClause(spec) {
   if (typeof spec?.subject !== "string" || typeof spec?.verb !== "string" ||
       !spec.subject.trim() || !spec.verb.trim()) throw new TypeError("realizeClause requires subject and verb");
   const tense = spec.tense ?? "present";
   if (!["present", "past", "future"].includes(tense)) throw new TypeError("unsupported English tense");
+  if (spec.aspect !== undefined && (spec.aspect !== "perfect" || tense !== "present")) {
+    throw new TypeError("unsupported English aspect and tense");
+  }
   if (spec.negated !== undefined && typeof spec.negated !== "boolean")
     throw new TypeError("English negation must be boolean");
   const subject = spec.subject.trim();
@@ -46,7 +53,15 @@ export function realizeClause(spec) {
 
   // Future is an auxiliary construction. The generic finite conjugator's
   // fallback cannot itself carry the time or preserve future negation.
-  if (tense === "future") {
+  if (spec.aspect === "perfect") {
+    const irregular = rawBundle.morphology.irregularVerbs;
+    const participle = perfectSyncretism.get(verb)
+      ?? (Object.hasOwn(irregular, verb) ? irregular[verb].perfect : undefined);
+    if (participle === undefined) throw new RangeError("No attested English perfect participle");
+    tokens.push(thirdSingular ? "has" : "have");
+    if (spec.negated) tokens.push("not");
+    tokens.push(participle);
+  } else if (tense === "future") {
     tokens.push(spec.negated ? "will not" : "will", verb);
   } else if (verb === "be") {
     // Be conjugates for person/number without do-support.
@@ -71,7 +86,7 @@ export function realizeClause(spec) {
 }
 
 /** Converts the shared role-frame form to the English clause form. */
-export function frameToClause(frame, { tense, negated } = {}) {
+export function frameToClause(frame, { tense, negated, aspect } = {}) {
   if (typeof frame?.verb !== "string" || frame.verb === "") throw new TypeError("frame.verb is required");
   const obliques = [
     ...(frame.instrument === undefined ? [] : [{ prep: "with", object: frame.instrument }]),
@@ -79,5 +94,5 @@ export function frameToClause(frame, { tense, negated } = {}) {
     ...(frame.location === undefined ? [] : [{ prep: "in", object: frame.location }]),
     ...(frame.obliques ?? []),
   ];
-  return Object.freeze({ subject: frame.agent ?? "someone", verb: frame.verb, ...(frame.patient === undefined ? {} : { object: frame.patient }), ...(tense === undefined ? {} : { tense }), ...(negated === undefined ? {} : { negated }), ...(obliques.length === 0 ? {} : { obliques: Object.freeze(obliques) }) });
+  return Object.freeze({ subject: frame.agent ?? "someone", verb: frame.verb, ...(frame.patient === undefined ? {} : { object: frame.patient }), ...(tense === undefined ? {} : { tense }), ...(aspect === undefined ? {} : { aspect }), ...(negated === undefined ? {} : { negated }), ...(obliques.length === 0 ? {} : { obliques: Object.freeze(obliques) }) });
 }

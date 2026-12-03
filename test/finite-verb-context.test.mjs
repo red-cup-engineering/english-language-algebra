@@ -47,3 +47,23 @@ test('will licenses neither an intervening determiner nor a cross-punctuation gr
     assert.deepEqual(sentences.flatMap(sentence => sentence.words).find(word => word.text === 'grade').tags, ['noun']);
   }
 });
+
+test('English realizes present perfect and tags the lexical predicate separately from has', () => {
+  for (const [verb, form] of [['build', 'built'], ['grade', 'graded'], ['read', 'read'], ['see', 'seen'], ['write', 'written']]) {
+    for (const negated of [false, true]) {
+      const input = { subject: 'Mary', verb, object: 'the record', aspect: 'perfect', negated };
+      const { text } = realizeClause(input);
+      assert.equal(text, 'Mary has ' + (negated ? 'not ' : '') + form + ' the record');
+      const { sentences: [sentence] } = tagText(text + '.', { sourceOccurrences: true });
+      const index = negated ? 3 : 2;
+      assert.deepEqual(sentence.words[index].tags, ['verb']);
+      assert.equal(sentence.occurrences.roles[0].verb, index);
+      assert.equal(sentence.occurrences.roles[0].patient, index + 2);
+    }
+  }
+  assert.equal(realizeClause({ subject: 'They', verb: 'write', aspect: 'perfect' }).text, 'They have written');
+  assert.deepEqual(tagWordPos('grade'), ['noun']);
+  assert.deepEqual(tagWordPos('garden'), ['verb', 'noun']);
+  assert.throws(() => realizeClause({ subject: 'Mary', verb: 'write', aspect: 'perfect', tense: 'future' }), TypeError);
+  assert.throws(() => realizeClause({ subject: 'Mary', verb: 'nonesuch', aspect: 'perfect' }), /No attested English perfect participle/);
+});

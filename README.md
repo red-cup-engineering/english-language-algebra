@@ -76,3 +76,7 @@ Use it as the default reference bundle for English parsing, language-editing lin
 The package is authored as `.mts` TypeScript and consumed from emitted
 `dist/*.mjs` files with declarations. Use the package root for the compiled
 bundle and `@561-group/language-parsing-english/bundle` for the raw bundle data.
+
+The clause realizer accepts `aspect: "perfect"` with present tense. It
+uses an attested participle and selects `has` or `have` for the
+subject's agreement. Negative realization places `not` after the auxiliary.
