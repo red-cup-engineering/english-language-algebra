@@ -84,3 +84,7 @@ subject's agreement. Negative realization places `not` after the auxiliary.
 The clause realizer also accepts `aspect: "progressive"` with present or
 past tense. It combines the agreeing form of `be` with an attested present
 participle.
+
+Future perfect and future progressive realization preserve the separate
+`will` and `have` or `be` tokens. Negation follows `will`. The native reader
+identifies the lexical participle and its arguments across either chain.
