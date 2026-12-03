@@ -28,3 +28,22 @@ test('native grade realization distinguishes tense and keeps do-support negation
   assert.equal(realizeClause({ ...input, tense: 'past' }).text, 'Mary did not grade the exam');
   assert.equal(realizeClause({ ...input, tense: 'present' }).text, 'Mary does not grade the exam');
 });
+
+test('will licenses grade as a base verb in affirmative and negative clauses', () => {
+  for (const negated of [false, true]) {
+    const source = realizeClause({ subject: 'Mary', verb: 'grade', object: 'the exam', tense: 'future', negated }).text;
+    assert.equal(source, negated ? 'Mary will not grade the exam' : 'Mary will grade the exam');
+    const { sentences: [sentence] } = tagText(source + '.', { sourceOccurrences: true });
+    const verb = negated ? 3 : 2;
+    assert.deepEqual(sentence.words[verb].tags, ['verb']);
+    assert.ok(sentence.words[verb].feats.includes('base'));
+    assert.deepEqual(sentence.occurrences.roles.map(({ agent, verb, patient }) => [agent, verb, patient]), [[0, verb, verb + 2]]);
+  }
+});
+
+test('will licenses neither an intervening determiner nor a cross-punctuation grade', () => {
+  for (const source of ['Mary will, grade the exam.', 'Mary will not, grade the exam.', 'Mary read the grade.', 'Mary can grade the exam.']) {
+    const { sentences } = tagText(source);
+    assert.deepEqual(sentences.flatMap(sentence => sentence.words).find(word => word.text === 'grade').tags, ['noun']);
+  }
+});

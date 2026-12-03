@@ -1,6 +1,6 @@
 {
   "name": "@lenticule-science/english-language-algebra",
-  "version": "0.1.18-dev.0",
+  "version": "0.1.19-dev.0",
   "type": "module",
   "description": "english-language-algebra: English as a language fiber \u2014 its lexicon, morphology, reference, attachment and segmentation tables \u2014 presented as a live, discoverable, directly contractable micro-enterprise (a die) of linguistics-science-services-section.",
   "repository": {
