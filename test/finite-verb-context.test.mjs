@@ -78,3 +78,20 @@ test('past perfect agrees independently of subject number and binds its lexical 
   assert.ok(sentence.words[3].feats.includes('perfect'));
   assert.equal(sentence.occurrences.roles[0].verb, 3);
 });
+
+test('progressive realization agrees with the subject and preserves native lexical roles', () => {
+  const spec = { verb: 'write', aspect: 'progressive', object: 'the record' };
+  for (const [subject, finite] of [['I', 'am'], ['They', 'are'], ['James', 'is']]) {
+    assert.equal(realizeClause({ ...spec, subject }).text, subject + ' ' + finite + ' writing the record');
+  }
+  assert.equal(realizeClause({ ...spec, subject: 'They', tense: 'past', negated: true }).text,
+    'They were not writing the record');
+  const { text } = realizeClause({ ...spec, subject: 'Mary', tense: 'past', verb: 'grade', negated: true });
+  assert.equal(text, 'Mary was not grading the record');
+  const { sentences: [sentence] } = tagText(text + '.', { sourceOccurrences: true });
+  assert.deepEqual(sentence.words[1].tags, ['cop']);
+  assert.deepEqual(sentence.words[3].feats, ['nonfin']);
+  assert.equal(sentence.occurrences.roles[0].verb, 3);
+  assert.throws(() => realizeClause({ ...spec, subject: 'Mary', tense: 'future' }), TypeError);
+  assert.throws(() => realizeClause({ ...spec, subject: 'Mary', verb: 'nonesuch' }), /No attested English progressive participle/);
+});

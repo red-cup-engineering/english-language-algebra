@@ -11,6 +11,7 @@ const bundle = load(rawBundle);
 // Explicit cases where the participle is identical to the simple past. Keep
 // grade out of the irregular stem table so the noun retains its bare reading.
 const perfectSyncretism = new Map([["build", "built"], ["grade", "graded"], ["read", "read"]]);
+const progressiveAttestations = new Map([["grade", "grading"]]);
 
 function plural(subject) {
   const features = bundle.pronounFeatures(subject.toLowerCase());
@@ -31,14 +32,14 @@ function nounPhrase(noun) {
 /**
  * Realizes one typed English clause.  It is pure: a caller owns selection of
  * the semantic role frame and any publication/effect using the resulting text.
- * @param {{subject: string, verb: string, object?: string, negated?: boolean, tense?: "past"|"present"|"future", aspect?: "perfect", obliques?: readonly {prep: string, object: string}[]}} spec
+ * @param {{subject: string, verb: string, object?: string, negated?: boolean, tense?: "past"|"present"|"future", aspect?: "perfect"|"progressive", obliques?: readonly {prep: string, object: string}[]}} spec
  */
 export function realizeClause(spec) {
   if (typeof spec?.subject !== "string" || typeof spec?.verb !== "string" ||
       !spec.subject.trim() || !spec.verb.trim()) throw new TypeError("realizeClause requires subject and verb");
   const tense = spec.tense ?? "present";
   if (!["present", "past", "future"].includes(tense)) throw new TypeError("unsupported English tense");
-  if (spec.aspect !== undefined && (spec.aspect !== "perfect" || tense === "future")) {
+  if (spec.aspect !== undefined && (!["perfect", "progressive"].includes(spec.aspect) || tense === "future")) {
     throw new TypeError("unsupported English aspect and tense");
   }
   if (spec.negated !== undefined && typeof spec.negated !== "boolean")
@@ -53,7 +54,18 @@ export function realizeClause(spec) {
 
   // Future is an auxiliary construction. The generic finite conjugator's
   // fallback cannot itself carry the time or preserve future negation.
-  if (spec.aspect === "perfect") {
+  const finiteBe = () => tense === "past"
+    ? (isPlural || person === 2 ? "were" : "was")
+    : (isPlural || person === 2 ? "are" : person === 1 ? "am" : "is");
+  if (spec.aspect === "progressive") {
+    const irregular = rawBundle.morphology.irregularVerbs;
+    const participle = progressiveAttestations.get(verb)
+      ?? (Object.hasOwn(irregular, verb) ? irregular[verb].nonfin : undefined);
+    if (participle === undefined) throw new RangeError("No attested English progressive participle");
+    tokens.push(finiteBe());
+    if (spec.negated) tokens.push("not");
+    tokens.push(participle);
+  } else if (spec.aspect === "perfect") {
     const irregular = rawBundle.morphology.irregularVerbs;
     const participle = perfectSyncretism.get(verb)
       ?? (Object.hasOwn(irregular, verb) ? irregular[verb].perfect : undefined);
@@ -65,9 +77,7 @@ export function realizeClause(spec) {
     tokens.push(spec.negated ? "will not" : "will", verb);
   } else if (verb === "be") {
     // Be conjugates for person/number without do-support.
-    const finite = tense === "past"
-      ? (isPlural || person === 2 ? "were" : "was")
-      : (isPlural || person === 2 ? "are" : person === 1 ? "am" : "is");
+    const finite = finiteBe();
     tokens.push(spec.negated ? finite + " not" : finite);
   } else if (spec.negated) {
     // Present first/second person and plural subjects take do; only third
