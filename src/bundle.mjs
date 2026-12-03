@@ -78,7 +78,7 @@ export const rawBundle = {
       { pattern: ".{3,}ing$", tag: "verb" },
       { pattern: ".{2,}ed$", tag: "verb" },
       { pattern: ".{3,}en$", tag: "verb" },
-      { pattern: ".{3,}en$", tag: "noun" },
+      { pattern: "^(?!written$).{3,}en$", tag: "noun" },
       { pattern: ".{2,}(ous|ful|ible|able|ive|ical|ic|ish|less|al|ant|ent|ary|ese|most)$", tag: "adj" },
       { pattern: ".{2,}(tion|sion|ment|ness|ity|ance|ence|ship|age|ism|ist|acy|ure|hood|or|er)$", tag: "noun" },
     ],
