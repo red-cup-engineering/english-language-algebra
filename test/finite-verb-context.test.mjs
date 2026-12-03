@@ -67,3 +67,14 @@ test('English realizes present perfect and tags the lexical predicate separately
   assert.throws(() => realizeClause({ subject: 'Mary', verb: 'write', aspect: 'perfect', tense: 'future' }), TypeError);
   assert.throws(() => realizeClause({ subject: 'Mary', verb: 'nonesuch', aspect: 'perfect' }), /No attested English perfect participle/);
 });
+
+test('past perfect agrees independently of subject number and binds its lexical verb', () => {
+  const spec = { verb: 'write', tense: 'past', aspect: 'perfect', object: 'the record' };
+  assert.equal(realizeClause({ ...spec, subject: 'They' }).text, 'They had written the record');
+  const { text } = realizeClause({ ...spec, subject: 'Mary', negated: true });
+  assert.equal(text, 'Mary had not written the record');
+  const { sentences: [sentence] } = tagText(text + '.', { sourceOccurrences: true });
+  assert.ok(sentence.words[1].tags.includes('aux'));
+  assert.ok(sentence.words[3].feats.includes('perfect'));
+  assert.equal(sentence.occurrences.roles[0].verb, 3);
+});
