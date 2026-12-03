@@ -39,7 +39,7 @@ export function realizeClause(spec) {
       !spec.subject.trim() || !spec.verb.trim()) throw new TypeError("realizeClause requires subject and verb");
   const tense = spec.tense ?? "present";
   if (!["present", "past", "future"].includes(tense)) throw new TypeError("unsupported English tense");
-  if (spec.aspect !== undefined && (!["perfect", "progressive"].includes(spec.aspect) || tense === "future")) {
+  if (spec.aspect !== undefined && !["perfect", "progressive"].includes(spec.aspect)) {
     throw new TypeError("unsupported English aspect and tense");
   }
   if (spec.negated !== undefined && typeof spec.negated !== "boolean")
@@ -62,16 +62,18 @@ export function realizeClause(spec) {
     const participle = progressiveAttestations.get(verb)
       ?? (Object.hasOwn(irregular, verb) ? irregular[verb].nonfin : undefined);
     if (participle === undefined) throw new RangeError("No attested English progressive participle");
-    tokens.push(finiteBe());
+    tokens.push(tense === "future" ? "will" : finiteBe());
     if (spec.negated) tokens.push("not");
+    if (tense === "future") tokens.push("be");
     tokens.push(participle);
   } else if (spec.aspect === "perfect") {
     const irregular = rawBundle.morphology.irregularVerbs;
     const participle = perfectSyncretism.get(verb)
       ?? (Object.hasOwn(irregular, verb) ? irregular[verb].perfect : undefined);
     if (participle === undefined) throw new RangeError("No attested English perfect participle");
-    tokens.push(tense === "past" ? "had" : thirdSingular ? "has" : "have");
+    tokens.push(tense === "future" ? "will" : tense === "past" ? "had" : thirdSingular ? "has" : "have");
     if (spec.negated) tokens.push("not");
+    if (tense === "future") tokens.push("have");
     tokens.push(participle);
   } else if (tense === "future") {
     tokens.push(spec.negated ? "will not" : "will", verb);

@@ -64,7 +64,6 @@ test('English realizes present perfect and tags the lexical predicate separately
   assert.equal(realizeClause({ subject: 'They', verb: 'write', aspect: 'perfect' }).text, 'They have written');
   assert.deepEqual(tagWordPos('grade'), ['noun']);
   assert.deepEqual(tagWordPos('garden'), ['verb', 'noun']);
-  assert.throws(() => realizeClause({ subject: 'Mary', verb: 'write', aspect: 'perfect', tense: 'future' }), TypeError);
   assert.throws(() => realizeClause({ subject: 'Mary', verb: 'nonesuch', aspect: 'perfect' }), /No attested English perfect participle/);
 });
 
@@ -92,6 +91,38 @@ test('progressive realization agrees with the subject and preserves native lexic
   assert.deepEqual(sentence.words[1].tags, ['cop']);
   assert.deepEqual(sentence.words[3].feats, ['nonfin']);
   assert.equal(sentence.occurrences.roles[0].verb, 3);
-  assert.throws(() => realizeClause({ ...spec, subject: 'Mary', tense: 'future' }), TypeError);
   assert.throws(() => realizeClause({ ...spec, subject: 'Mary', verb: 'nonesuch' }), /No attested English progressive participle/);
+});
+
+test('future aspect keeps both auxiliary tokens and binds the native lexical role frame', () => {
+  for (const [aspect, auxiliary, verb, form, feature] of [
+    ['perfect', 'have', 'write', 'written', 'perfect'],
+    ['perfect', 'have', 'grade', 'graded', 'past'],
+    ['progressive', 'be', 'write', 'writing', 'nonfin'],
+    ['progressive', 'be', 'grade', 'grading', 'nonfin'],
+  ]) {
+    for (const subject of ['Mary', 'They']) {
+      for (const negated of [false, true]) {
+        const spec = { subject, tense: 'future', aspect, verb, negated, object: 'the record' };
+        const { text, tokens } = realizeClause(spec);
+        const prefix = negated ? ['will', 'not', auxiliary] : ['will', auxiliary];
+        assert.deepEqual(tokens, [subject, ...prefix, form, 'the record']);
+        assert.equal(text, [subject, ...prefix, form, 'the record'].join(' '));
+        const { sentences: [sentence] } = tagText(text + '.', { sourceOccurrences: true });
+        const lexicalIndex = prefix.length + 1;
+        assert.equal(sentence.words[1].text, 'will');
+        assert.ok(sentence.words[1].tags.includes('aux'));
+        assert.equal(sentence.words[lexicalIndex - 1].text, auxiliary);
+        assert.ok(sentence.words[lexicalIndex].feats.includes(feature));
+        assert.deepEqual(sentence.occurrences.roles.map(({ agent, verb, patient }) => [agent, verb, patient]),
+          [[0, lexicalIndex, lexicalIndex + 2]]);
+        for (const index of [1, lexicalIndex - 1, lexicalIndex]) {
+          assert.equal(text.slice(...sentence.wordSourceSpans[index]), sentence.words[index].text);
+        }
+      }
+    }
+  }
+  assert.throws(() => realizeClause({ subject: 'Mary', tense: 'future', aspect: 'perfect', verb: 'unknown' }), RangeError);
+  assert.throws(() => realizeClause({ subject: 'Mary', tense: 'future', aspect: 'progressive', verb: 'unknown' }), RangeError);
+  assert.throws(() => realizeClause({ subject: 'Mary', tense: 'future', aspect: 'perfect-progressive', verb: 'write' }), TypeError);
 });
