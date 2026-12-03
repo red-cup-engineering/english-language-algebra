@@ -95,9 +95,9 @@ export const rawBundle = {
     // the cat.") — no suffix or irregular-table evidence covers these; unlike
     // a suffix-only 3sg match, a listed stem is unambiguous "verb" evidence.
     verbStems: ["chase"],
-    // Grade also names an assessment result. Explicit do-support licenses
+    // Grade also names an assessment result. Explicit do-support and will license
     // the bare verb without changing the noun in "the grade".
-    contextualVerbStems: { grade: [["does", "not"], ["did", "not"]] },
+    contextualVerbStems: { grade: [["does", "not"], ["did", "not"], ["will"], ["will", "not"]] },
     numberWords: [
       "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
       "hundred", "thousand", "million", "billion",
