@@ -80,3 +80,7 @@ bundle and `@561-group/language-parsing-english/bundle` for the raw bundle data.
 The clause realizer accepts `aspect: "perfect"` with present or past tense. It
 uses an attested participle and selects `has` or `have` for the
 subject's agreement. Negative realization places `not` after the auxiliary.
+
+The clause realizer also accepts `aspect: "progressive"` with present or
+past tense. It combines the agreeing form of `be` with an attested present
+participle.
