@@ -38,7 +38,7 @@ export function realizeClause(spec) {
       !spec.subject.trim() || !spec.verb.trim()) throw new TypeError("realizeClause requires subject and verb");
   const tense = spec.tense ?? "present";
   if (!["present", "past", "future"].includes(tense)) throw new TypeError("unsupported English tense");
-  if (spec.aspect !== undefined && (spec.aspect !== "perfect" || tense !== "present")) {
+  if (spec.aspect !== undefined && (spec.aspect !== "perfect" || tense === "future")) {
     throw new TypeError("unsupported English aspect and tense");
   }
   if (spec.negated !== undefined && typeof spec.negated !== "boolean")
@@ -58,7 +58,7 @@ export function realizeClause(spec) {
     const participle = perfectSyncretism.get(verb)
       ?? (Object.hasOwn(irregular, verb) ? irregular[verb].perfect : undefined);
     if (participle === undefined) throw new RangeError("No attested English perfect participle");
-    tokens.push(thirdSingular ? "has" : "have");
+    tokens.push(tense === "past" ? "had" : thirdSingular ? "has" : "have");
     if (spec.negated) tokens.push("not");
     tokens.push(participle);
   } else if (tense === "future") {
